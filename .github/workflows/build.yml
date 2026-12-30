@@ -1,0 +1,44 @@
+name: Build AAB
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Capacitor project
+        run: |
+          mkdir -p android-app/www
+          cp index.html android-app/www/
+          cd android-app
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Zombie War" "com.ya2179186.zombiewar" --web-dir www
+          npx cap add android
+
+      - name: Build Android App Bundle (AAB)
+        run: |
+          cd android-app/android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zombie-war-aab
+          path: android-app/android/app/build/outputs/bundle/release/*.aab
